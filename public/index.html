@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UV Monitoring Dashboard — Es Teh Panas</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <h1>☀️ UV Monitoring Dashboard</h1>
+        <p class="subtitle">IoT &amp; Blockchain Integrity Monitor · Campus Area</p>
+      </div>
+      <div class="controls">
+        <div id="liveIndicator" class="live-badge offline">
+          <span class="dot"></span>
+          <span id="liveText">Menunggu sensor...</span>
+        </div>
+        <select id="deviceFilter" aria-label="Filter perangkat">
+          <option value="ALL">Semua Perangkat</option>
+        </select>
+      </div>
+    </header>
+
+    <div id="alertBanner" class="alert-banner hidden" role="alert"></div>
+
+    <section class="grid-cards">
+      <div class="card">
+        <h2>Blockchain Status</h2>
+        <div class="stats-row">
+          <div>
+            <span class="label">Latest Block</span>
+            <div id="latestBlock" class="big-num">-</div>
+          </div>
+          <div>
+            <span class="label">Total Records</span>
+            <div id="totalRecords" class="big-num">-</div>
+          </div>
+        </div>
+        <p class="mono small">Contract: <span id="contractAddr">-</span></p>
+        <p id="chainError" class="error-text hidden"></p>
+      </div>
+
+      <div class="card">
+        <h2>Latest Sensor Data (MQTT)</h2>
+        <div class="sensor-main">
+          <div>
+            <span class="label">UV Index</span>
+            <div class="uv-row">
+              <span id="latestUv" class="big-num">-</span>
+              <span id="latestCategory" class="cat-pill">-</span>
+            </div>
+          </div>
+          <div>
+            <span class="label">Light Intensity</span>
+            <div id="latestLux" class="mid-num">-</div>
+          </div>
+        </div>
+        <div class="meta-lines">
+          <span>Device: <strong id="latestDevice">-</strong></span>
+          <span>Source: <strong id="latestSource">-</strong></span>
+          <span>Update: <strong id="latestTime">-</strong></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Integritas Data (Tampilan Ini)</h2>
+        <div class="stats-row">
+          <div>
+            <span class="label">Verified</span>
+            <div id="verifiedCount" class="big-num text-ok">0</div>
+          </div>
+          <div>
+            <span class="label">Tampered</span>
+            <div id="tamperedCount" class="big-num text-bad">0</div>
+          </div>
+        </div>
+        <p class="small muted">
+          Bandingkan ulang hash SHA-256 dari <code>data/readings.json</code> dengan hash on-chain.
+        </p>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="section-head">
+        <h2>Grafik Real-Time (20 Data Terakhir)</h2>
+        <span class="small muted">UV Index &amp; Intensitas Cahaya (lux)</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="uvChart"></canvas>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>Stored Records (Blockchain &amp; Verifikasi Hash)</h2>
+        <span class="small muted">Menampilkan maksimal 15 record terbaru</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Device</th>
+              <th>UV / Lux</th>
+              <th>Category</th>
+              <th>Hash (on-chain)</th>
+              <th>Status</th>
+              <th>Timestamp</th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody">
+            <tr>
+              <td colspan="7" class="muted center">Memuat data blockchain...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
