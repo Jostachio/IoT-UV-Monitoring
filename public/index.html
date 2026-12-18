@@ -1,104 +1,235 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>UV Monitoring Dashboard — Es Teh Panas</title>
+  <script>
+    (function () {
+      const saved = localStorage.getItem("uv-dashboard-theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
   <link rel="stylesheet" href="styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
   <div class="container">
+    <!-- Top Header -->
     <header class="topbar">
-      <div>
-        <h1>☀️ UV Monitoring Dashboard</h1>
-        <p class="subtitle">IoT &amp; Blockchain Integrity Monitor · Campus Area</p>
-      </div>
-      <div class="controls">
-        <div id="liveIndicator" class="live-badge offline">
-          <span class="dot"></span>
-          <span id="liveText">Menunggu sensor...</span>
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
         </div>
+        <div>
+          <h1>UV Monitoring Dashboard</h1>
+          <p class="subtitle">IoT &amp; Blockchain Integrity Monitor · Es Teh Panas</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="Ganti tema terang atau gelap" title="Ganti tema">
+          <svg id="moonIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <svg id="sunIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+
         <select id="deviceFilter" aria-label="Filter perangkat">
           <option value="ALL">Semua Perangkat</option>
         </select>
+
+        <div id="liveIndicator" class="live-badge offline" title="Belum ada data sensor">
+          <span class="dot"></span>
+          <span id="liveText">OFFLINE</span>
+        </div>
       </div>
     </header>
 
+    <!-- Dynamic UV Alert Banner -->
     <div id="alertBanner" class="alert-banner hidden" role="alert"></div>
 
+    <!-- Top KPI Cards -->
     <section class="grid-cards">
-      <div class="card">
-        <h2>Blockchain Status</h2>
+      <!-- Blockchain Card -->
+      <article class="card">
+        <div class="card-head">
+          <div class="card-title-group">
+            <span class="card-icon chain" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+              </svg>
+            </span>
+            <h2>Blockchain Status</h2>
+          </div>
+          <span class="tag">Hardhat</span>
+        </div>
+
         <div class="stats-row">
-          <div>
+          <div class="stat-item">
             <span class="label">Latest Block</span>
             <div id="latestBlock" class="big-num">-</div>
           </div>
-          <div>
+          <div class="stat-item">
             <span class="label">Total Records</span>
             <div id="totalRecords" class="big-num">-</div>
           </div>
         </div>
-        <p class="mono small">Contract: <span id="contractAddr">-</span></p>
-        <p id="chainError" class="error-text hidden"></p>
-      </div>
 
-      <div class="card">
-        <h2>Latest Sensor Data (MQTT)</h2>
+        <div class="contract-box">
+          <div class="contract-info">
+            <span class="label-inline">Contract</span>
+            <code id="contractAddr" class="mono">-</code>
+          </div>
+          <button id="copyContractBtn" type="button" class="copy-btn" data-copy="" disabled>Copy</button>
+        </div>
+
+        <p id="chainError" class="error-text hidden"></p>
+      </article>
+
+      <!-- Latest Sensor Card -->
+      <article class="card">
+        <div class="card-head">
+          <div class="card-title-group">
+            <span class="card-icon sensor" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                <circle cx="12" cy="12" r="4"></circle>
+              </svg>
+            </span>
+            <h2>Latest Sensor Data</h2>
+          </div>
+          <span class="tag">MQTT</span>
+        </div>
+
         <div class="sensor-main">
-          <div>
+          <div class="stat-item">
             <span class="label">UV Index</span>
             <div class="uv-row">
-              <span id="latestUv" class="big-num">-</span>
+              <span id="latestUv" class="big-num uv-accent">-</span>
               <span id="latestCategory" class="cat-pill">-</span>
             </div>
           </div>
-          <div>
+          <div class="stat-item">
             <span class="label">Light Intensity</span>
-            <div id="latestLux" class="mid-num">-</div>
+            <div id="latestLux" class="mid-num lux-accent">-</div>
           </div>
         </div>
-        <div class="meta-lines">
-          <span>Device: <strong id="latestDevice">-</strong></span>
-          <span>Source: <strong id="latestSource">-</strong></span>
-          <span>Update: <strong id="latestTime">-</strong></span>
-        </div>
-      </div>
 
-      <div class="card">
-        <h2>Integritas Data (Tampilan Ini)</h2>
+        <div class="uv-scale-wrap">
+          <div class="uv-scale-track">
+            <span id="uvMarker" class="uv-marker" style="left: 0%; opacity: 0;"></span>
+          </div>
+          <div class="uv-scale-labels">
+            <span>0</span>
+            <span>3</span>
+            <span>6</span>
+            <span>8</span>
+            <span>11+</span>
+          </div>
+        </div>
+
+        <div class="meta-grid">
+          <div class="meta-cell">
+            <span class="meta-key">Device</span>
+            <strong id="latestDevice" class="meta-val mono">-</strong>
+          </div>
+          <div class="meta-cell">
+            <span class="meta-key">Source</span>
+            <strong id="latestSource" class="meta-val">-</strong>
+          </div>
+          <div class="meta-cell meta-full">
+            <span class="meta-key">Update</span>
+            <strong id="latestTime" class="meta-val">-</strong>
+          </div>
+        </div>
+      </article>
+
+      <!-- Integrity Card -->
+      <article class="card">
+        <div class="card-head">
+          <div class="card-title-group">
+            <span class="card-icon shield" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <path d="m9 12 2 2 4-4"></path>
+              </svg>
+            </span>
+            <h2>Integritas Data</h2>
+          </div>
+          <span id="integrityPercent" class="tag tag-ok">-</span>
+        </div>
+
         <div class="stats-row">
-          <div>
+          <div class="stat-item">
             <span class="label">Verified</span>
             <div id="verifiedCount" class="big-num text-ok">0</div>
           </div>
-          <div>
+          <div class="stat-item">
             <span class="label">Tampered</span>
             <div id="tamperedCount" class="big-num text-bad">0</div>
           </div>
         </div>
-        <p class="small muted">
-          Bandingkan ulang hash SHA-256 dari <code>data/readings.json</code> dengan hash on-chain.
+
+        <div class="integrity-wrap">
+          <div class="integrity-track" aria-label="Rasio verifikasi data">
+            <div id="integrityFillOk" class="integrity-fill ok" style="width: 0%;"></div>
+            <div id="integrityFillBad" class="integrity-fill bad" style="width: 0%;"></div>
+          </div>
+          <span id="integritySummary" class="small muted">Menunggu verifikasi record...</span>
+        </div>
+
+        <p class="card-note">
+          Membandingkan hash SHA-256 dari <code>data/readings.json</code> dengan hash on-chain.
         </p>
-      </div>
+      </article>
     </section>
 
+    <!-- Chart Card -->
     <section class="card chart-card">
       <div class="section-head">
-        <h2>Grafik Real-Time (20 Data Terakhir)</h2>
-        <span class="small muted">UV Index &amp; Intensitas Cahaya (lux)</span>
+        <div>
+          <h2>Grafik Real-Time (20 Data Terakhir)</h2>
+          <p class="section-sub">Tren UV Index dan intensitas cahaya (lux) dari stream MQTT</p>
+        </div>
+        <div class="legend-group">
+          <span class="legend-item"><span class="legend-dot uv"></span>UV Index</span>
+          <span class="legend-item"><span class="legend-dot lux"></span>Lux</span>
+        </div>
       </div>
+
       <div class="chart-wrap">
         <canvas id="uvChart"></canvas>
+        <div id="chartEmpty" class="chart-empty hidden">
+          Belum ada riwayat sensor yang masuk untuk filter ini.
+        </div>
       </div>
     </section>
 
+    <!-- Table Card -->
     <section class="card">
       <div class="section-head">
-        <h2>Stored Records (Blockchain &amp; Verifikasi Hash)</h2>
-        <span class="small muted">Menampilkan maksimal 15 record terbaru</span>
+        <div>
+          <h2>Stored Records (Blockchain &amp; Verifikasi Hash)</h2>
+          <p id="recordsMeta" class="section-sub">Menampilkan maksimal 15 record terbaru</p>
+        </div>
       </div>
+
       <div class="table-wrap">
         <table>
           <thead>
@@ -114,12 +245,17 @@
           </thead>
           <tbody id="recordsBody">
             <tr>
-              <td colspan="7" class="muted center">Memuat data blockchain...</td>
+              <td colspan="7" class="muted center empty-cell">Memuat data blockchain...</td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
+
+    <footer class="footer">
+      <span>Auto-refresh setiap 3 detik</span>
+      <span>Sinkron terakhir: <strong id="lastSync">-</strong></span>
+    </footer>
   </div>
 
   <script src="app.js"></script>
