@@ -1,0 +1,28 @@
+{
+  "name": "uv-monitoring-iot",
+  "version": "1.0.0",
+  "description": "Prototype IoT monitoring UV Index and light intensity with MQTT, Node.js, SHA-256 and optional blockchain verification.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "sensor": "node sensor.js",
+    "subscriber": "node subscriber.js",
+    "chain:node": "hardhat node",
+    "chain:deploy": "hardhat run scripts/deploy.js --network localhost",
+    "check": "node --check sensor.js && node --check subscriber.js && node --check server.js",
+    "reset:data": "node -e \"require('fs').writeFileSync('data/readings.json','[]')\""
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "ethers": "^6.13.4",
+    "express": "^4.21.2",
+    "mqtt": "^5.10.4"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ethers": "^3.0.8",
+    "hardhat": "^2.22.17"
+  }
+}
