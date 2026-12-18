@@ -1,0 +1,68 @@
+require("dotenv").config();
+const mqtt = require("mqtt");
+const { getUvCategory, getUvAlert, computeDataHash } = require("./src/utils");
+
+const BROKER_URL = process.env.MQTT_BROKER_URL || "mqtt://broker.hivemq.com";
+const TOPIC = process.env.MQTT_TOPIC || "uvsense/campus/team-uv-monitoring/data";
+
+const client = mqtt.connect(BROKER_URL, {
+  connectTimeout: 10_000,
+  reconnectPeriod: 2_000
+});
+
+client.on("connect", () => {
+  console.log("✅ Processor terhubung:", BROKER_URL);
+  client.subscribe(TOPIC, (error) => {
+    if (error) {
+      console.error("❌ Gagal subscribe:", error.message);
+    } else {
+      console.log("👂 Mendengarkan topic:", TOPIC);
+    }
+  });
+});
+
+client.on("message", (topic, message) => {
+  let raw;
+  try {
+    raw = JSON.parse(message.toString());
+  } catch {
+    console.error("⚠️ Payload bukan JSON valid:", message.toString());
+    return;
+  }
+
+  const deviceId = String(raw.deviceId || "").trim();
+  const uvIndex = Number(raw.uvIndex);
+  const lux = Number(raw.lux);
+  const timestamp = String(raw.timestamp || new Date().toISOString());
+  const source = String(raw.source || "simulator");
+
+  if (!deviceId || raw.uvIndex == null || raw.lux == null || Number.isNaN(uvIndex) || Number.isNaN(lux)) {
+    console.error("⚠️ Payload tidak lengkap:", raw);
+    return;
+  }
+
+  const category = getUvCategory(uvIndex);
+  const alert = getUvAlert(category);
+  const normalized = { deviceId, uvIndex, lux, timestamp, source };
+  const dataHash = computeDataHash(normalized);
+
+  console.log("\n📥 Data diterima:", { ...normalized, category });
+  console.log(
+    alert.isAlert
+      ? `🚨 [${alert.level}] ${alert.message}`
+      : `✅ [${alert.level}] ${alert.message}`
+  );
+  console.log("🔐 SHA-256 Hash:", dataHash);
+  console.log("📦 Blockchain-ready payload:", {
+    deviceId,
+    dataHash,
+    receivedAt: new Date().toISOString()
+  });
+});
+
+client.on("error", (error) => console.error("❌ MQTT error:", error.message));
+
+process.on("SIGINT", () => {
+  console.log("\nMenutup processor...");
+  client.end(false, {}, () => process.exit(0));
+});
