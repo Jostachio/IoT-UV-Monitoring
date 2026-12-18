@@ -1,9 +1,23 @@
 require("dotenv").config();
 const mqtt = require("mqtt");
-const { getUvCategory, getUvAlert, computeDataHash } = require("./src/utils");
+const { getUVContract } = require("./src/contractClient");
+const {
+  getUvCategory,
+  getUvAlert,
+  computeDataHash,
+  saveReading
+} = require("./src/utils");
 
 const BROKER_URL = process.env.MQTT_BROKER_URL || "mqtt://broker.hivemq.com";
 const TOPIC = process.env.MQTT_TOPIC || "uvsense/campus/team-uv-monitoring/data";
+
+let txQueue = Promise.resolve();
+function enqueueTx(task) {
+  txQueue = txQueue.then(task).catch((err) => {
+    console.error("❌ Queue tx error:", err.reason || err.message);
+  });
+  return txQueue;
+}
 
 const client = mqtt.connect(BROKER_URL, {
   connectTimeout: 10_000,
@@ -43,6 +57,8 @@ client.on("message", (topic, message) => {
 
   const category = getUvCategory(uvIndex);
   const alert = getUvAlert(category);
+  const receivedAt = new Date().toISOString();
+
   const normalized = { deviceId, uvIndex, lux, timestamp, source };
   const dataHash = computeDataHash(normalized);
 
@@ -53,10 +69,35 @@ client.on("message", (topic, message) => {
       : `✅ [${alert.level}] ${alert.message}`
   );
   console.log("🔐 SHA-256 Hash:", dataHash);
-  console.log("📦 Blockchain-ready payload:", {
-    deviceId,
-    dataHash,
-    receivedAt: new Date().toISOString()
+
+  enqueueTx(async () => {
+    const { contract } = getUVContract(true);
+    const tx = await contract.storeData(deviceId, dataHash);
+    console.log("⏳ Tx sent:", tx.hash);
+
+    const receipt = await tx.wait();
+    const storedEvent =
+      receipt.events && receipt.events.find((e) => e.event === "DataStored");
+    const recordIndex = storedEvent
+      ? storedEvent.args.index.toNumber()
+      : (await contract.getCount()).toNumber() - 1;
+
+    saveReading({
+      recordIndex,
+      deviceId,
+      uvIndex,
+      lux,
+      category,
+      alert,
+      source,
+      timestamp,
+      receivedAt,
+      dataHash,
+      txHash: tx.hash,
+      blockNumber: receipt.blockNumber
+    });
+
+    console.log(`⛓️ Stored on-chain! index=${recordIndex}, block=${receipt.blockNumber}`);
   });
 });
 
