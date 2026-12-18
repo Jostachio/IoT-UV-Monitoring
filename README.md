@@ -1,4 +1,4 @@
-## Struktur Proyek (Lengkap)
+## Struktur Proyek
 ```text
 uv-monitoring-iot/
 ├── config/
