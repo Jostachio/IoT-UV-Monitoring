@@ -17,12 +17,12 @@
   },
   "dependencies": {
     "dotenv": "^16.4.7",
-    "ethers": "^6.13.4",
+    "ethers": "^5.7.2",
     "express": "^4.21.2",
     "mqtt": "^5.10.4"
   },
   "devDependencies": {
-    "@nomicfoundation/hardhat-ethers": "^3.0.8",
+    "@nomiclabs/hardhat-ethers": "^2.2.3",
     "hardhat": "^2.22.17"
   }
 }
